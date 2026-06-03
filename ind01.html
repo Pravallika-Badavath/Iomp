@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Heart Attack Risk & Alert System</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+    margin: 0;
+}
+.card {
+    width: 90%;
+    max-width: 550px;
+    margin: 30px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+}
+h2 { text-align: center; color: #b30000; }
+.section {
+    background: #f9f9f9;
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+input, select, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    border-radius: 8px;
+}
+button {
+    background: #b30000;
+    color: white;
+    border: none;
+}
+.low{color:green;font-weight:bold;}
+.medium{color:orange;font-weight:bold;}
+.high{color:red;font-weight:bold;}
+img{width:100%;margin-top:10px;border-radius:10px;}
+#historyBox{max-height:150px;overflow-y:auto;}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="card">
+<h2>🔐 Login</h2>
+
+<label>Role</label>
+<select id="role">
+<option>Patient</option>
+<option>Doctor</option>
+</select>
+
+<label>Username</label>
+<input id="username" placeholder="Enter username">
+
+<label>Password</label>
+<input id="password" type="password" placeholder="Enter password">
+
+<button onclick="login()">Login</button>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;" class="card">
+
+<h2>❤️ Smart Heart Health System</h2>
+
+<button onclick="logout()">🚪 Logout</button>
+<button onclick="enableNotifications()">🔔 Enable Notifications</button>
+
+<label>Phone Number</label>
+<input id="phone" placeholder="Caretaker Phone">
+
+<label>Heart Rate</label>
+<input id="hr" type="number">
+
+<label>Age</label>
+<input id="age" type="number">
+
+<label>Sugar Level</label>
+<input id="sugar" type="number">
+
+<label>Chest Pain</label>
+<select id="chest"><option>No</option><option>Yes</option></select>
+
+<label>Breathing Problem</label>
+<select id="breath"><option>No</option><option>Yes</option></select>
+
+<label>Excess Sweating</label>
+<select id="sweat"><option>No</option><option>Yes</option></select>
+
+<label>Dizziness</label>
+<select id="dizzy"><option>No</option><option>Yes</option></select>
+
+<label>High Blood Pressure</label>
+<select id="bp"><option>No</option><option>Yes</option></select>
+
+<button onclick="checkRisk()">Check Risk</button>
+
+<p id="result"></p>
+<div id="exercise" class="section"></div>
+
+<canvas id="chart"></canvas>
+
+<h3>📜 History</h3>
+<div id="historyBox" class="section"></div>
+
+<button onclick="downloadReport()">📄 Download Report</button>
+
+<!-- DOCTOR DASHBOARD -->
+<h3>🩺 Doctor Dashboard</h3>
+<div id="doctorBox" class="section"></div>
+<button onclick="showDoctorData()">View Patient Data</button>
+
+<hr>
+
+<h3>🥗 Food</h3>
+<input id="foodText" placeholder="Enter food">
+<input type="file" onchange="previewImage(event)">
+<img id="foodImage">
+<button onclick="checkFood()">Check</button>
+<p id="foodResult"></p>
+
+<hr>
+
+<h3>💊 Medicine</h3>
+<input id="med" placeholder="Medicine name">
+<input id="time" type="time">
+<button onclick="setReminder()">Set Reminder</button>
+
+<input id="refillDate" type="date">
+<button onclick="setRefill()">Refill Reminder</button>
+
+<hr>
+
+<h3>🩺 Appointment</h3>
+<input id="appt" type="datetime-local">
+<button onclick="setAppointment()">Set Appointment</button>
+
+<button onclick="shareLocation()">📍 Share Location</button>
+
+</div>
+
+<script>
+
+// LOGOUT
+function logout(){
+    app.style.display="none";
+    loginPage.style.display="block";
+}
+
+// LOGIN
+function login(){
+    let role = document.getElementById("role").value;
+    if(username.value && password.value){
+        loginPage.style.display="none";
+        app.style.display="block";
+
+        drawChart();
+        displayHistory();
+
+        if(role==="Doctor"){
+            showDoctorData();
+        }
+    } else alert("Enter details");
+}
+
+// NOTIFICATIONS
+function enableNotifications(){
+    Notification.requestPermission();
+}
+
+function showAlert(title,msg){
+    if(Notification.permission==="granted"){
+        new Notification(title,{body:msg});
+        new Audio("https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg").play();
+    }
+}
+
+// RISK
+function checkRisk(){
+    let score=0;
+
+    if(chest.value==="Yes") score++;
+    if(breath.value==="Yes") score++;
+    if(sweat.value==="Yes") score++;
+    if(dizzy.value==="Yes") score++;
+    if(bp.value==="Yes") score++;
+
+    let hrVal=parseInt(hr.value)||0;
+    let ageVal=parseInt(age.value)||0;
+    let sugarVal=parseInt(sugar.value)||0;
+
+    if(hrVal>100||hrVal<50) score+=2;
+    if(ageVal>60) score+=2;
+    if(sugarVal>180) score+=2;
+
+    if(score<=2){
+        result.innerHTML="<b class='low'>LOW RISK</b>";
+        exercise.innerHTML=`<iframe width="100%" height="200"
+        src="https://www.youtube.com/embed/ml6cT4AZdqI"></iframe>`;
+    }
+    else if(score<=5){
+        result.innerHTML="<b class='medium'>MEDIUM RISK</b>";
+        exercise.innerHTML=`<iframe width="100%" height="200"
+        src="https://www.youtube.com/embed/odADwWzHR24"></iframe>`;
+    }
+    else{
+        result.innerHTML="<b class='high'>HIGH RISK 🚨</b>";
+        exercise.innerHTML=`<iframe width="100%" height="200"
+        src="https://www.youtube.com/embed/l4o8eF2CzLk"></iframe>`;
+        showAlert("🚨 Emergency","High Risk!");
+        if(phone.value) window.location.href="tel:"+phone.value;
+    }
+
+    saveHistory(score);
+    drawChart();
+    displayHistory();
+}
+
+// SAVE
+function saveHistory(score){
+
+    let data = {
+        time: new Date().toLocaleString(),
+        risk: score,
+        age: document.getElementById("age").value,
+        hr: document.getElementById("hr").value,
+        sugar: document.getElementById("sugar").value,
+        chest: document.getElementById("chest").value,
+        bp: document.getElementById("bp").value
+    };
+
+    fetch("http://localhost:3000/save", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(data => console.log("Saved:", data))
+    .catch(err => console.error(err));
+}
+
+// HISTORY
+function displayHistory(){
+    let data=JSON.parse(localStorage.getItem("history"))||[];
+    historyBox.innerHTML=data.map(d=>`🕒 ${d.time}<br>Risk:${d.risk}<hr>`).join("");
+}
+
+// DOCTOR
+function showDoctorData() {
+
+    fetch("http://localhost:3000/patients")
+    .then(res => {
+        if (!res.ok) {
+            throw new Error("Network response was not ok");
+        }
+        return res.json();
+    })
+    .then(data => {
+
+        let doctorBox = document.getElementById("doctorBox");
+
+        if (!doctorBox) {
+            console.error("doctorBox element not found");
+            return;
+        }
+
+        if (!Array.isArray(data)) {
+            console.error("Data is not an array:", data);
+            return;
+        }
+
+        doctorBox.innerHTML = data.map(d => `
+            🕒 ${d.time || "N/A"}<br>
+            ❤️ Risk: ${d.risk || "N/A"}<br>
+            👤 Age: ${d.age || "N/A"}<br>
+            💓 Heart Rate: ${d.hr || "N/A"}<br>
+            🍬 Sugar: ${d.sugar || "N/A"}
+            <hr>
+        `).join("");
+
+    })
+    .catch(err => {
+        console.error("Error fetching data:", err);
+    });
+}
+
+// CHART
+let chartInstance;
+function drawChart(){
+    let data=JSON.parse(localStorage.getItem("history"))||[];
+
+    if(chartInstance) chartInstance.destroy();
+
+    chartInstance=new Chart(chart,{
+        type:"line",
+        data:{
+            labels:data.map(d=>d.time),
+            datasets:[{label:"Risk",data:data.map(d=>d.risk)}]
+        }
+    });
+}
+
+// FOOD
+function checkFood(){
+    let f=foodText.value.toLowerCase();
+    if(f.includes("burger")||f.includes("pizza")) foodResult.innerHTML="❌ Avoid";
+    else foodResult.innerHTML="✅ Healthy";
+}
+
+function previewImage(e){
+    foodImage.src=URL.createObjectURL(e.target.files[0]);
+}
+
+// MEDICINE ALERT
+setInterval(()=>{
+    let now=new Date();
+    if(time.value){
+        let t=time.value.split(":");
+        if(now.getHours()==t[0] && now.getMinutes()==t[1]){
+            showAlert("💊 Medicine","Take "+med.value);
+        }
+    }
+},60000);
+
+// REFILL
+function setRefill(){
+    let delay=new Date(refillDate.value)-new Date();
+    setTimeout(()=>showAlert("Refill","Buy medicine"),delay);
+}
+
+// APPOINTMENT
+function setAppointment(){
+    let delay=new Date(appt.value)-new Date();
+    setTimeout(()=>showAlert("Appointment","Doctor visit"),delay);
+}
+
+// LOCATION
+function shareLocation(){
+    navigator.geolocation.getCurrentPosition(pos=>{
+        showAlert("Location",pos.coords.latitude+","+pos.coords.longitude);
+    });
+}
+
+// PDF
+async function downloadReport(){
+    const { jsPDF } = window.jspdf;
+    let doc=new jsPDF();
+    let data=JSON.parse(localStorage.getItem("history"))||[];
+
+    doc.text("Heart Report",20,20);
+    let y=30;
+    data.forEach(d=>{
+        doc.text(`${d.time} Risk:${d.risk}`,20,y);
+        y+=10;
+    });
+
+    doc.save("report.pdf");
+}
+
+</script>
+
+</body>
+</html>
